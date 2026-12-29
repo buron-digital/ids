@@ -15,6 +15,6 @@ final class IdListDoesNotContainId extends \DomainException
 {
     public function __construct(Id $id)
     {
-        parent::__construct(sprintf('List does not contain id %s', (string) $id));
+        parent::__construct(\sprintf('List does not contain id %s', (string) $id));
     }
 }

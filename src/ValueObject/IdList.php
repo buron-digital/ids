@@ -35,14 +35,20 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
 
     /**
      * @param array<array-key, T> $ids
+     *
+     * @throws Exception\IdClassNotHandledInList
      */
     final public function __construct(
         array $ids,
     ) {
-        self::mustOnlyContainIdsOfHandledClass($ids);
+        $idClass = static::handlesIdClass();
 
         $idsWithKeys = [];
         foreach ($ids as $id) {
+            if ($id::class !== $idClass) {
+                throw new Exception\IdClassNotHandledInList(static::class, $id::class);
+            }
+
             $idsWithKeys[$id->value] = $id;
         }
 
@@ -132,14 +138,7 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
     final public static function fromIdLists(array $idLists): static
     {
         // No unique check necessary, as duplicate ids will be overwritten anyway
-        $ids = [];
-        foreach ($idLists as $idList) {
-            foreach ($idList->ids as $key => $id) {
-                $ids[$key] = $id;
-            }
-        }
-
-        return new static($ids);
+        return new static(array_replace([], ...array_column($idLists, 'ids')));
     }
 
     // -- Configuration
@@ -210,12 +209,7 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
     {
         $this->mustContainNoneIds($idList);
 
-        $newIds = $this->ids;
-        foreach ($idList as $id) {
-            $newIds[$id->value] = $id;
-        }
-
-        return new static($newIds);
+        return new static($this->ids + $idList->ids);
     }
 
     /**
@@ -240,14 +234,7 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
     #[\NoDiscard]
     public function addIdsWhenNotInList(self $idList): static
     {
-        $newIds = $this->ids;
-        foreach ($idList as $id) {
-            if ($this->notContainsId($id)) {
-                $newIds[$id->value] = $id;
-            }
-        }
-
-        return new static($newIds);
+        return new static($this->ids + $idList->ids);
     }
 
     /**
@@ -272,12 +259,7 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
     {
         $this->mustContainEveryId($idList);
 
-        $idsWithoutIdsToRemove = $this->ids;
-        foreach ($idList as $id) {
-            unset($idsWithoutIdsToRemove[$id->value]);
-        }
-
-        return new static($idsWithoutIdsToRemove);
+        return new static(array_diff_key($this->ids, $idList->ids));
     }
 
     /**
@@ -298,14 +280,7 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
     #[\NoDiscard]
     public function removeIdsWhenInList(self $idList): static
     {
-        $idsWithoutIdToRemove = $this->ids;
-        foreach ($idList as $id) {
-            if (array_key_exists($id->value, $idsWithoutIdToRemove)) {
-                unset($idsWithoutIdToRemove[$id->value]);
-            }
-        }
-
-        return new static($idsWithoutIdToRemove);
+        return new static(array_diff_key($this->ids, $idList->ids));
     }
 
     /**
@@ -314,9 +289,7 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
     #[\NoDiscard]
     public function diff(self $idList): static
     {
-        $idsNotInList = array_diff($this->ids, $idList->ids);
-
-        return new static($idsNotInList);
+        return new static(array_diff_key($this->ids, $idList->ids));
     }
 
     /**
@@ -328,14 +301,7 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
     #[\NoDiscard]
     public function intersect(self $idList): static
     {
-        $idsInList = [];
-        foreach ($this->ids as $id) {
-            if (array_key_exists($id->value, $idList->ids)) {
-                $idsInList[] = $id;
-            }
-        }
-
-        return new static($idsInList);
+        return new static(array_intersect_key($this->ids, $idList->ids));
     }
 
     // -- Functional programming
@@ -438,7 +404,7 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
      */
     public function containsId(Id $id): bool
     {
-        return array_key_exists($id->value, $this->ids);
+        return isset($this->ids[$id->value]);
     }
 
     /**
@@ -446,7 +412,7 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
      */
     public function notContainsId(Id $id): bool
     {
-        return !array_key_exists($id->value, $this->ids);
+        return !isset($this->ids[$id->value]);
     }
 
     /**
@@ -454,8 +420,8 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
      */
     public function containsEveryId(self $idList): bool
     {
-        foreach ($idList as $id) {
-            if ($this->notContainsId($id)) {
+        foreach ($idList->ids as $idString => $_) {
+            if (!isset($this->ids[$idString])) {
                 return false;
             }
         }
@@ -468,8 +434,8 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
      */
     public function notContainsEveryId(self $idList): bool
     {
-        foreach ($idList as $id) {
-            if ($this->notContainsId($id)) {
+        foreach ($idList->ids as $idString => $_) {
+            if (!isset($this->ids[$idString])) {
                 return true;
             }
         }
@@ -484,8 +450,8 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
      */
     public function containsSomeIds(self $idList): bool
     {
-        foreach ($idList as $id) {
-            if ($this->containsId($id)) {
+        foreach ($idList->ids as $idString => $_) {
+            if (isset($this->ids[$idString])) {
                 return true;
             }
         }
@@ -498,8 +464,8 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
      */
     public function containsNoneIds(self $idList): bool
     {
-        foreach ($idList as $id) {
-            if ($this->containsId($id)) {
+        foreach ($idList->ids as $idString => $_) {
+            if (isset($this->ids[$idString])) {
                 return false;
             }
         }
@@ -516,8 +482,8 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
             return false;
         }
 
-        foreach ($this->ids as $id) {
-            if ($idList->notContainsId($id)) {
+        foreach ($this->ids as $idString => $_) {
+            if (!isset($idList->ids[$idString])) {
                 return false;
             }
         }
@@ -729,25 +695,6 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
         }
     }
 
-    /**
-     * @template TT of T
-     *
-     * @param array<int, Id> $ids
-     *
-     * @psalm-param array<int, TT> $ids
-     *
-     * @throws Exception\IdClassNotHandledInList
-     */
-    private static function mustOnlyContainIdsOfHandledClass(array $ids): void
-    {
-        $idClass = static::handlesIdClass();
-        foreach ($ids as $id) {
-            if ($id::class !== $idClass) {
-                throw new Exception\IdClassNotHandledInList(static::class, $id::class);
-            }
-        }
-    }
-
     // -- Iterator aggregate
 
     /**
@@ -764,6 +711,6 @@ abstract readonly class IdList implements \IteratorAggregate, \Countable, ArrayN
     #[\Override]
     public function count(): int
     {
-        return count($this->ids);
+        return \count($this->ids);
     }
 }

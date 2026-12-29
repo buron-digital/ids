@@ -7,6 +7,8 @@ $finder = new PhpCsFixer\Finder()
 
 return new PhpCsFixer\Config()
     ->setParallelConfig(PhpCsFixer\Runner\Parallel\ParallelConfigFactory::detect())
+    // Necessary for native_function_invocation
+    ->setRiskyAllowed(true)
     ->setRules([
         '@Symfony' => true,
 
@@ -45,5 +47,12 @@ return new PhpCsFixer\Config()
 
         // Throw in a single line is worse to read when using ternary operator
         'single_line_throw' => false,
+
+        // PHP compiles these functions to dedicated opcodes, but within a namespace only when they are fully qualified
+        'native_function_invocation' => [
+            'include' => [
+                '@compiler_optimized',
+            ],
+        ],
     ])
     ->setFinder($finder);

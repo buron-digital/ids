@@ -664,6 +664,37 @@ final class IdListTest extends TestCase
         self::assertTrue($intersectedList->containsId($idPaul));
     }
 
+    #[Test]
+    public function id_list_intersect_ignores_ids_only_in_supplied_list_and_keeps_order(): void
+    {
+        // -- Arrange
+        $idAnton = UserId::generateRandom();
+        $idMarkus = UserId::generateRandom();
+        $idPaul = UserId::generateRandom();
+        $idTom = UserId::generateRandom();
+
+        $originalList = UserIdList::fromIds([
+            $idAnton,
+            $idMarkus,
+            $idPaul,
+        ]);
+
+        $suppliedList = UserIdList::fromIds([
+            $idTom,
+            $idPaul,
+            $idAnton,
+        ]);
+
+        // -- Act
+        $intersectedList = $originalList->intersect($suppliedList);
+
+        // -- Assert
+        self::assertSame(
+            [$idAnton->value, $idPaul->value],
+            $intersectedList->idsAsStringList(),
+        );
+    }
+
     // -- Must and must not contain
 
     #[Test]
@@ -1858,7 +1889,7 @@ final class IdListTest extends TestCase
             $idPaul,
         ]);
 
-        $expectedString = sprintf(
+        $expectedString = \sprintf(
             '%d%s%d%s%d%s',
             0,
             (string) $idAnton,
@@ -1896,7 +1927,7 @@ final class IdListTest extends TestCase
             3 => $idPaul,
         ]);
 
-        $expectedString = sprintf(
+        $expectedString = \sprintf(
             '%s%s%s',
             (string) $idAnton,
             (string) $idMarkus,

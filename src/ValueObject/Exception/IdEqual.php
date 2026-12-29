@@ -15,7 +15,7 @@ final class IdEqual extends \DomainException
 {
     public function __construct(Id $idA, Id $idB)
     {
-        parent::__construct(sprintf(
+        parent::__construct(\sprintf(
             'The id %s is equal to id %s',
             (string) $idA,
             (string) $idB,
