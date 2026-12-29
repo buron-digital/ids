@@ -13,7 +13,7 @@ final class IdClassNotHandledInList extends \InvalidArgumentException
 {
     public function __construct(string $idListClass, string $idClass)
     {
-        parent::__construct(sprintf(
+        parent::__construct(\sprintf(
             'The id list %s does not handle id of class %s',
             $idListClass,
             $idClass,

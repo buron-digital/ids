@@ -15,6 +15,6 @@ final class IdAlreadyInList extends \DomainException
 {
     public function __construct(Id $id)
     {
-        parent::__construct(sprintf('The id %s is already in the list', (string) $id));
+        parent::__construct(\sprintf('The id %s is already in the list', (string) $id));
     }
 }

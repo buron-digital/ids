@@ -4,7 +4,7 @@ Stop passing ids around as plain strings. This bundle lets you create a dedicate
 
 As it's a central part of an application, it's tested thoroughly (including mutation testing).
 
-[![Latest Stable Version](https://img.shields.io/badge/stable-3.0.0-blue)](https://packagist.org/packages/buron-digital/ids)
+[![Latest Stable Version](https://img.shields.io/badge/stable-3.0.1-blue)](https://packagist.org/packages/buron-digital/ids)
 [![PHP Version Require](https://img.shields.io/badge/php-8.5|8.6-5b5d95)](https://packagist.org/packages/buron-digital/ids)
 [![codecov](https://codecov.io/gh/buron-digital/ids/branch/main/graph/badge.svg?token=BL0JKZYLBG)](https://codecov.io/gh/buron-digital/ids)
 ![Packagist Downloads](https://img.shields.io/packagist/dt/buron-digital/ids)

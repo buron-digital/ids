@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.1
+
+- Improved performance of `IdList`, especially for large lists. The set operations (e.g. `diff`, `intersect`, `addIds`, `removeIds`) and comparisons (e.g. `containsEveryId`, `isEqualTo`) are about 2 to 4 times as fast for lists with 1,000 ids. The validation is unchanged.
+
 ## 3.0.0
 
 - **[Breaking change](./UPGRADE.md#renamed-package-and-namespace)**: Renamed the package from `digital-craftsman/ids` to `buron-digital/ids` and the namespace from `DigitalCraftsman\Ids` to `BuronDigital\Ids`. Apart from the names, nothing changed.
